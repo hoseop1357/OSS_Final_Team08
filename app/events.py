@@ -274,3 +274,35 @@ def nearest_camera(cameras: list[Camera], lat: float, lon: float, max_distance_m
     if best is None or haversine_m(lat, lon, best.lat, best.lon) > max_distance_m:
         return None
     return best
+
+
+def dong_of(camera: Camera) -> str:
+    """카메라가 속한 동 이름. place의 첫 낱말이 '동'으로 끝나면 그 낱말, 아니면 '기타'."""
+    first = camera.place.split()[0] if camera.place.strip() else ""
+    return first if first.endswith("동") and len(first) > 1 else "기타"
+
+
+@dataclass(frozen=True)
+class DongGroup:
+    """지도를 멀리서 볼 때 한 동의 카메라를 묶어 보여 주는 표시. 위치는 카메라 좌표의 평균."""
+
+    name: str
+    lat: float
+    lon: float
+    camera_ids: tuple[str, ...]
+
+
+def group_by_dong(cameras: list[Camera]) -> list[DongGroup]:
+    """카메라를 동별로 묶는다. 동 순서는 그 동 첫 카메라의 순서."""
+    groups: dict[str, list[Camera]] = {}
+    for c in cameras:
+        groups.setdefault(dong_of(c), []).append(c)
+    return [DongGroup(n, sum(c.lat for c in cs) / len(cs), sum(c.lon for c in cs) / len(cs), tuple(c.id for c in cs))
+            for n, cs in groups.items()]
+
+
+def dong_counts(events: list[Event], cameras: list[Camera]) -> dict[str, int]:
+    """집계 대상 이벤트(오탐 제외)의 동별 건수, 많은 순(같으면 이름 순). 카메라를 모르는 이벤트는 '기타'."""
+    dong = {c.id: dong_of(c) for c in cameras}
+    c = Counter(dong.get(e.camera_id, "기타") for e in events if e.counted)
+    return dict(sorted(c.items(), key=lambda kv: (-kv[1], kv[0])))
