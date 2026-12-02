@@ -1,0 +1,25 @@
+# 탑승 인원 분류(1명 / 2명 이상) 1차 학습. 데이터는 src/train/rider_count_data.py가 만든 분류 폴더.
+# 추적 중인 킥보드의 대표 프레임 ROI를 이 모델로 분류해 다중 탑승 의심(빨강)을 정한다.
+
+experiment:
+  name: count-v0
+  data_version: count-v0
+
+model: yolo26n-cls.pt
+data: C:/kickboard_data/count_v0
+
+train:
+  epochs: 60
+  imgsz: 224
+  batch: 128
+  workers: 6
+  device: 0
+  patience: 15
+  seed: 0
+  fliplr: 0.5
+  flipud: 0.0        # 위아래 관계(머리-발)를 보존
+  scale: 0.2         # RandomResizedCrop 면적 0.8~1.0: 뒷사람 머리가 잘려 나가지 않게
+  erasing: 0.1       # 기본 0.4는 가려진 뒷사람 단서를 지워 라벨과 어긋나기 쉬움
+
+output:
+  project: runs/classify
