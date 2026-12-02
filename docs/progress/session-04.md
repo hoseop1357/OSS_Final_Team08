@@ -21,7 +21,6 @@ CCTV 영상에서 다중 탑승을 실제로 잡는 판정 파이프라인(v2)�
 - 이시준 (로직·앱):
   - PR #22 리뷰·승인, 병합
   - <!-- PR 번호 --> `feat/dashboard-stats`: 기간·시간대·날짜·지점·상태별 집계 함수와 테스트, 기록·통계 페이지(검출 목록·CSV·통계). 미병합 브랜치 `feat/dashboard-ui`(11-25)의 목록·통계 탭을 새 화면 구조로 옮김
-  - <!-- PR 번호 --> `fix/rental-mock-notice`: 모의 대여 기록(이용자 ID) 화면에 모의 데이터 안내 표시
   - <!-- PR 번호 --> `feat/track-stitch`: 끊긴 킥보드 추적 ID 잇기(`src/logic/tracker.py`, `configs/logic.yaml`의 `stitch` 절)와 단위 테스트
   - 회차 03 진행 기록 소급 작성(이 PR)
 
