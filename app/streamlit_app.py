@@ -1,4 +1,4 @@
-"""다중탑승검출 프로그램 웹 화면 진입점.
+"""Double Check(킥보드 다중 탑승 관제) 웹 화면 진입점. 이름은 '두 명 탑승(Double)을 확인(Check)한다'는 뜻.
 
 실행 (저장소 루트에서):
     streamlit run app/streamlit_app.py
@@ -23,8 +23,8 @@ import streamlit as st  # noqa: E402
 from app.auth import require_access  # noqa: E402
 from app.common import apply_theme  # noqa: E402
 
-st.set_page_config(page_title="다중탑승검출 프로그램", page_icon="🛴", layout="wide")
-st.logo(str(ROOT / "app" / "assets" / "logo.svg"), size="large")
+st.set_page_config(page_title="Double Check · 킥보드 다중 탑승 관제", page_icon=":material/done_all:", layout="wide")
+st.logo(str(ROOT / "app" / "assets" / "logo.svg"), size="large", icon_image=str(ROOT / "app" / "assets" / "mark.svg"))
 apply_theme()
 require_access()  # 비밀 링크(?key=...)로 들어온 사람만
 

@@ -1,4 +1,4 @@
-﻿# 다중탑승검출 프로그램 서비스 시작: 웹 서버(Streamlit) + 외부 접속 터널(Cloudflare quick tunnel)
+﻿# Double Check(킥보드 다중 탑승 관제) 서비스 시작: 웹 서버(Streamlit) + 외부 접속 터널(Cloudflare quick tunnel)
 # 사용: powershell -ExecutionPolicy Bypass -File scripts\start_service.ps1 [-NoTunnel]
 # 외부 주소는 실행할 때마다 바뀌며 outputs\public_url.txt에 적힌다(고정 주소는 Cloudflare 계정·도메인 필요).
 # 접근은 비밀 링크(?key=...)로만 된다. 실행할 때마다 새 키를 만들어 이전 링크를 막는다(-KeepKey면 기존 키 유지).
