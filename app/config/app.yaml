@@ -16,6 +16,10 @@ data:
   demo_snapshot_dir: outputs/demo_snapshots # 캡처 파일이 없는 샘플 이벤트용 그림 (Git 제외)
   rentals: outputs/rentals.json            # 대여 기록(킥보드 일련번호·이용자 ID·GPS). 지금은 모의 기록
 
+camera_page:                # 검출 영상 페이지(app/views/camera.py)
+  highlight_max_px: 1280    # 하이라이트 이미지를 화면에 보낼 때 긴 변 최대 크기(4배 확대 이미지의 전송량 제한)
+  highlight_min_px: 180     # 영상이 낮게 보이는 좁은 화면에서도 하이라이트가 이보다 작아지지 않게 한다
+
 rental:
   max_distance_m: 60        # 카메라 위치와 대여 GPS 기록 사이 허용 거리
   max_time_sec: 20          # 검출 시각과 GPS 기록 시각 사이 허용 차이
