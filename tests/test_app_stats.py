@@ -89,3 +89,18 @@ def test_status_counts_all_statuses_present():
     assert status_counts([]) == {"unreviewed": 0, "confirmed": 0, "false_positive": 0}
 
 
+# --- 화면 실행 ---
+
+def test_stats_page_runs(monkeypatch):
+    monkeypatch.setenv("KB_EVENTS_FILE", str(SAMPLE_EVENTS))
+    pytest.importorskip("streamlit")
+    pytest.importorskip("streamlit_folium")
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=60)
+    at.session_state["user"] = "test"
+    at.run()
+    at.switch_page("views/stats.py").run()
+    assert not at.exception
+    texts = " ".join(m.value for m in at.markdown)
+    assert "시간대별" in texts and "지점 순위" in texts
