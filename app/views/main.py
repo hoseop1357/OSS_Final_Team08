@@ -33,7 +33,7 @@ MAP_CSS = f"""<style>
            font: 600 13px/1.2 sans-serif; box-shadow: 0 1px 5px rgba(0,0,0,.35); cursor: pointer; }}
 .kb-dong small {{ opacity: .85; font-weight: 500; }}
 .kb-dong b {{ background: #fff; color: {RED}; border-radius: 999px; padding: 0 7px; font-size: 12px; }}
-.kb-dong.off {{ background: #9aa5ae; }}
+.kb-dong.off {{ background: #b5bdc4; opacity: .6; cursor: default; pointer-events: none; font-size: 12px; }}
 .kb-dong.on {{ background: {RED}; animation: kbpulse 1.6s infinite; }}
 @keyframes kbpulse {{ 0% {{ box-shadow: 0 0 0 0 rgba(224,49,49,.55); }} 70% {{ box-shadow: 0 0 0 14px rgba(224,49,49,0); }}
                     100% {{ box-shadow: 0 0 0 0 rgba(224,49,49,0); }} }}
@@ -53,21 +53,22 @@ def dong_icon(name: str, n_cams: int, n_events: int) -> folium.DivIcon:
 
 class ZoomSwitch(MacroElement):
     """멀리서는 동 묶음, detail_zoom 이상에서는 카메라 하나하나를 보인다(브라우저에서 바로 전환).
-    동 묶음을 누르면 그 동으로 확대한다."""
+    동 묶음을 누르면 그 동으로 확대한다. 마커를 지도에서 빼지 않고 숨기기만 한다: st_folium은 처음 그릴 때 지도에 있는
+    마커에만 클릭 신호를 연결하므로, 빼 두면 나중에 보여도 카메라를 눌렀을 때 페이지가 넘어가지 않는다."""
 
     _template = Template("""
     {% macro script(this, kwargs) %}
     (function () {
       var map = {{ this._parent.get_name() }};
       var dong = {{ this.dong.get_name() }}, cam = {{ this.cam.get_name() }}, z = {{ this.z }};
-      function sync() {
-        var detail = map.getZoom() >= z;
-        if (detail) { if (map.hasLayer(dong)) map.removeLayer(dong); if (!map.hasLayer(cam)) map.addLayer(cam); }
-        else { if (map.hasLayer(cam)) map.removeLayer(cam); if (!map.hasLayer(dong)) map.addLayer(dong); }
+      function show(layer, on) {
+        layer.eachLayer(function (l) { var el = l.getElement && l.getElement(); if (el) el.style.display = on ? '' : 'none'; });
       }
+      function sync() { var detail = map.getZoom() >= z; show(dong, !detail); show(cam, detail); }
       dong.eachLayer(function (l) { l.on('click', function (e) { map.setView(e.latlng, z); }); });
       map.on('zoomend', sync);
-      sync();
+      map.whenReady(sync);
+      setTimeout(sync, 0);
     })();
     {% endmacro %}
     """)
@@ -108,8 +109,11 @@ with map_col:
     cam_layer = folium.FeatureGroup(name="카메라", control=False)
     for g in group_by_dong(cameras):
         n = sum(by_cam.get(i, 0) for i in g.camera_ids)
-        tip = f"{g.name} · 카메라 {len(g.camera_ids)}대 · " + (f"오늘 다중 탑승 {n}건" if n else "이상 없음") + " · 눌러서 확대"
-        folium.Marker((g.lat, g.lon), tooltip=tip, icon=dong_icon(g.name, len(g.camera_ids), n)).add_to(dong_layer)
+        if n:
+            folium.Marker((g.lat, g.lon), tooltip=f"{g.name} · 카메라 {len(g.camera_ids)}대 · 오늘 다중 탑승 {n}건 · 눌러서 확대",
+                          icon=dong_icon(g.name, len(g.camera_ids), n)).add_to(dong_layer)
+        else:  # 오늘 검출이 없는 동은 비활성(누르거나 가리켜도 반응하지 않음)
+            folium.Marker((g.lat, g.lon), icon=dong_icon(g.name, len(g.camera_ids), 0), interactive=False).add_to(dong_layer)
     for c in cameras:
         n = by_cam.get(c.id, 0)
         label = f"{c.name} · {c.place}" if c.place else c.name
