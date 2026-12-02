@@ -15,7 +15,7 @@ import streamlit as st  # noqa: E402
 import yaml  # noqa: E402
 
 from app.events import Camera, Event, load_cameras, load_events  # noqa: E402
-from app.reviews import apply_reviews, load_reviews  # noqa: E402
+from app.reviews import apply_reviews, load_review_notes, load_reviews  # noqa: E402
 
 APP_CFG = yaml.safe_load((ROOT / "app" / "config" / "app.yaml").read_text(encoding="utf-8"))
 KST = ZoneInfo(APP_CFG.get("timezone", "Asia/Seoul"))
@@ -53,13 +53,22 @@ def data_signature() -> tuple:
 @st.cache_data(show_spinner=False)
 def _load(signature: tuple) -> tuple[list[Camera], list[Event], str]:
     src = events_source()
-    events = apply_reviews(load_events(src), load_reviews(path_of("reviews")))
+    rv = path_of("reviews")
+    events = apply_reviews(load_events(src), load_reviews(rv), load_review_notes(rv))
     return load_cameras(path_of("cameras")), events, str(src.parent)
 
 
 def load_all() -> tuple[list[Camera], list[Event], Path]:
+    """카메라, 이벤트, 이벤트 파일 폴더. 발생 시각이 아직 오지 않은 이벤트는 빼서, 영상 재생(시연)에서 미리 정해 둔
+    이벤트가 그 시각에 들어오는 것처럼 보이게 한다(실제 운영에서는 미래 시각 이벤트가 없다)."""
     cams, events, base = _load(data_signature())
-    return cams, events, Path(base)
+    now = now_kst()
+    return cams, [e for e in events if to_kst(e.occurred_at) <= now], Path(base)
+
+
+def live_signature() -> tuple:
+    """파일 변경 + 지금까지 보이는 이벤트 수. 어느 쪽이 바뀌어도 화면을 새로 그린다."""
+    return data_signature() + (len(load_all()[1]),)
 
 
 def to_kst(dt: datetime) -> datetime:

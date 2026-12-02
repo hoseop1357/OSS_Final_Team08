@@ -10,11 +10,38 @@ from datetime import timedelta
 import pandas as pd
 import streamlit as st
 
-from app.common import APP_CFG, GREEN, KST, load_all, now_kst, to_kst
-from app.events import STATUS_LABELS, camera_ranking, daily_counts, filter_events, hourly_counts, status_counts
+from app.common import APP_CFG, GREEN, KST, load_all, now_kst, path_of, to_kst
+from app.events import STATUS_LABELS, Event, camera_ranking, daily_counts, filter_events, hourly_counts, status_counts
+from app.rentals import find_rentals, load_rentals
 
 cameras, events, _ = load_all()
 cam_by_id = {c.id: c for c in cameras}
+rentals = load_rentals(path_of("rentals"))
+REASON_COL = "위반 사유"
+
+
+def rider_of(e: Event) -> tuple[str, str]:
+    """검출 시각·카메라 근처의 대여 기록에서 (킥보드 번호, 회원 ID). 후보가 여럿이면 '외 N대', 없으면 '-'."""
+    cam = cam_by_id.get(e.camera_id)
+    if cam is None:
+        return "-", "-"
+    status, hits = find_rentals(rentals, e.occurred_at, cam.lat, cam.lon,
+                                APP_CFG["rental"]["max_distance_m"], APP_CFG["rental"]["max_time_sec"])
+    if not hits:
+        return "-", "-"
+    more = f" 외 {len(hits) - 1}" if status == "ambiguous" and len(hits) > 1 else ""
+    return hits[0].scooter_number + more, hits[0].user_id + more
+
+
+@st.dialog("위반 사유")
+def show_reason(e: Event) -> None:
+    cam = cam_by_id.get(e.camera_id)
+    st.markdown(f"**{to_kst(e.occurred_at):%Y-%m-%d %H:%M:%S}** · {cam.name if cam else e.camera_id} · {e.status_label}")
+    st.markdown(f"<div class='kb-card'>{e.review_note or '적힌 사유가 없어요.'}</div>", unsafe_allow_html=True)
+    if st.button("검출 영상 보기", type="primary", width="stretch"):
+        st.session_state["camera_id"] = e.camera_id
+        st.session_state["event_id"] = e.event_id
+        st.switch_page("views/camera.py")
 range_days = int(APP_CFG.get("stats", {}).get("range_days", 7))
 
 counted_days = [to_kst(e.occurred_at).date() for e in events if e.counted]
@@ -33,35 +60,53 @@ tab_list, tab_stats = st.tabs(["검출 목록", "통계"])
 
 with tab_list:
     listed = filter_events(events, start, end, set(cams_sel) or None, set(stat_sel) or None, tz=KST)
-    st.caption(f"{start:%m-%d} ~ {end:%m-%d} · {len(listed)}건 · 행을 고르면 그 검출의 영상으로 갈 수 있어요.")
+    st.caption(f"{start:%m-%d} ~ {end:%m-%d} · {len(listed)}건 · '{REASON_COL}' 칸을 누르면 운영자가 적은 사유가 열리고, "
+               "다른 칸을 누르면 그 검출의 영상으로 갈 수 있어요. 킥보드 번호·회원 ID는 모의 대여 기록이에요.")
     if not listed:
         st.markdown('<div class="kb-card kb-muted">조건에 맞는 검출이 없어요.</div>', unsafe_allow_html=True)
     else:
-        table = pd.DataFrame([{
-            "검출 시각": f"{to_kst(e.occurred_at):%m-%d %H:%M:%S}",
-            "CCTV": cam_by_id[e.camera_id].name if e.camera_id in cam_by_id else e.camera_id,
-            "탑승 인원": e.rider_count,
-            "추적 번호": e.kickboard_track_id,
-            "판정 신뢰도": e.confidence,
-            "상태": e.status_label,
-        } for e in listed])
+        rows_ = []
+        for e in listed:
+            sn, uid = rider_of(e)
+            rows_.append({
+                "검출 시각": f"{to_kst(e.occurred_at):%m-%d %H:%M:%S}",
+                "CCTV": cam_by_id[e.camera_id].name if e.camera_id in cam_by_id else e.camera_id,
+                "킥보드 번호": sn,
+                "회원 ID": uid,
+                "탑승 인원": e.rider_count,
+                "판정 신뢰도": e.confidence,
+                "상태": e.status_label,
+                REASON_COL: "사유 보기 ▸" if e.review_note else "",
+            })
+        table = pd.DataFrame(rows_)
         picked = st.dataframe(
-            table, hide_index=True, width="stretch", height=420, on_select="rerun", selection_mode="single-row",
+            table, hide_index=True, width="stretch", height=420, on_select="rerun", selection_mode="single-cell",
             key="event_table",
             column_config={
                 "탑승 인원": st.column_config.NumberColumn("탑승 인원", format="%d명"),
                 "판정 신뢰도": st.column_config.ProgressColumn("판정 신뢰도", format="percent", min_value=0, max_value=1),
             },
         )
-        st.download_button("CSV 내려받기", table.to_csv(index=False).encode("utf-8-sig"),
+        csv = table.assign(**{REASON_COL: [e.review_note for e in listed]})
+        st.download_button("CSV 내려받기", csv.to_csv(index=False).encode("utf-8-sig"),
                            file_name=f"multi_rider_{start}_{end}.csv", mime="text/csv")
-        rows = picked.selection.rows if picked else []
-        if rows:
-            e = listed[rows[0]]
-            if st.button(f"{to_kst(e.occurred_at):%H:%M:%S} 검출 영상 보기", type="primary"):
-                st.session_state["camera_id"] = e.camera_id
-                st.session_state["event_id"] = e.event_id
-                st.switch_page("views/camera.py")
+        cells = list(picked.selection.cells) if picked else []
+        if cells:
+            row, col = cells[0]
+            e = listed[row]
+            key = (e.event_id, col)
+            if col == REASON_COL:
+                if e.review_note and st.session_state.get("reason_open") != key:
+                    st.session_state["reason_open"] = key  # 같은 칸을 고른 채 다시 그려질 때 창이 또 뜨지 않게
+                    show_reason(e)
+            else:
+                st.session_state.pop("reason_open", None)
+                if st.button(f"{to_kst(e.occurred_at):%H:%M:%S} 검출 영상 보기", type="primary"):
+                    st.session_state["camera_id"] = e.camera_id
+                    st.session_state["event_id"] = e.event_id
+                    st.switch_page("views/camera.py")
+        else:
+            st.session_state.pop("reason_open", None)
 
 with tab_stats:
     left, right = st.columns(2, gap="large")

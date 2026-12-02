@@ -24,17 +24,36 @@ def load_reviews(path: Path | str) -> dict[str, str]:
     return {k: v["status"] for k, v in data.items() if v.get("status") in STATUSES}
 
 
-def save_review(path: Path | str, event_id: str, status: str) -> None:
-    """한 이벤트의 상태를 저장한다(시각 함께 기록)."""
+def load_review_notes(path: Path | str) -> dict[str, str]:
+    """{event_id: 운영자가 적은 판정 사유}. 사유가 빈 이벤트는 넣지 않는다."""
+    path = Path(path)
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {k: v["note"].strip() for k, v in data.items() if str(v.get("note", "")).strip()}
+
+
+def save_review(path: Path | str, event_id: str, status: str, note: str | None = None) -> None:
+    """한 이벤트의 상태를 저장한다(시각 함께 기록). note가 None이면 이전에 적은 사유를 그대로 둔다."""
     if status not in STATUSES:
         raise ValueError(f"알 수 없는 상태: {status}")
     path = Path(path)
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    data[event_id] = {"status": status, "reviewed_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+    old_note = (data.get(event_id) or {}).get("note", "")
+    data[event_id] = {"status": status, "note": (old_note if note is None else note.strip()),
+                      "reviewed_at": datetime.now().astimezone().isoformat(timespec="seconds")}
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def apply_reviews(events: list[Event], reviews: dict[str, str]) -> list[Event]:
-    """저장된 운영자 상태로 이벤트 상태를 덮어쓴 새 목록."""
-    return [replace(e, status=reviews[e.event_id]) if e.event_id in reviews else e for e in events]
+def apply_reviews(events: list[Event], reviews: dict[str, str], notes: dict[str, str] | None = None) -> list[Event]:
+    """저장된 운영자 상태(와 판정 사유)로 덮어쓴 새 목록."""
+    notes = notes or {}
+    out = []
+    for e in events:
+        if e.event_id in reviews:
+            e = replace(e, status=reviews[e.event_id])
+        if e.event_id in notes:
+            e = replace(e, review_note=notes[e.event_id])
+        out.append(e)
+    return out

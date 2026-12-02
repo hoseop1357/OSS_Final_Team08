@@ -1,6 +1,9 @@
-# 킥보드 운영사와 연계된 CCTV 위치(세종특별자치시). 실제 CCTV 설치 위치가 아니라, OpenStreetMap 도로 데이터에서
-# 이름 있는 간선도로끼리 만나는 실제 교차로를 생활권마다 하나씩 고른 좌표다(2026-12-02). 이 주석은 화면에 나오지 않는다.
-# 일반 영상에는 GPS가 없으므로 킥보드가 아니라 "카메라 위치"를 지도에 표시한다.
+# 킥보드 운영사와 연계된 CCTV 위치(세종특별자치시). 실제 CCTV 설치 위치가 아니라 OpenStreetMap 도로 데이터에서 고른
+# 실제 교차로 좌표다. 이 주석은 화면에 나오지 않는다. 일반 영상에는 GPS가 없으므로 킥보드가 아니라 "카메라 위치"를 표시한다.
+# - cam-01~08 (2026-12-02): 이름 있는 간선도로끼리 만나는 교차로, 생활권마다 하나
+# - cam-09~24 (2026-12-02): 보행이 많지만 순찰이 닿기 어려운 생활도로 교차로. 반경 150m 안의 학교·도서관(가중 6),
+#   공원(3), 상점 수(1씩)로 점수를 매겨 4점 이상인 교차로 중 서로 650m 이상 떨어진 곳을 점수순으로 골랐다.
+#   간선도로(한누리대로 등 primary·secondary)와 만나는 교차로는 뺐다. 동 이름은 가장 가까운 OSM 동 표시 기준.
 # place: 화면에 보이는 위치 이름 / location_source: "configured"(설정한 좌표) / "default"(default_location 사용)
 
 default_location:       # 좌표를 모를 때 쓰는 세종시 좌표
@@ -16,3 +19,19 @@ cameras:
   - {id: cam-06, name: CCTV 06, place: "다정동 다정북로·다정중앙로 교차로", lat: 36.495931, lon: 127.248826, location_source: configured}
   - {id: cam-07, name: CCTV 07, place: "종촌동 세종로·절재로 교차로", lat: 36.508874, lon: 127.241371, location_source: configured}
   - {id: cam-08, name: CCTV 08, place: "대평동 한누리대로·종합터미널로 교차로", lat: 36.470723, lon: 127.271812, location_source: configured}
+  - {id: cam-09, name: CCTV 09, place: "한솔동 노을1로·노을3로 (학교 인근)", lat: 36.480109, lon: 127.258635, location_source: configured}
+  - {id: cam-10, name: CCTV 10, place: "보람동 남세종로·보람1길 (학교 인근)", lat: 36.474873, lon: 127.284927, location_source: configured}
+  - {id: cam-11, name: CCTV 11, place: "어진동 다솜3로·어진중앙3길 (학교 인근)", lat: 36.496463, lon: 127.266458, location_source: configured}
+  - {id: cam-12, name: CCTV 12, place: "고운동 고운서1길·고운서2길 (학교 인근)", lat: 36.508334, lon: 127.231246, location_source: configured}
+  - {id: cam-13, name: CCTV 13, place: "다정동 다정6길·다정9길 (학교 인근)", lat: 36.498521, lon: 127.238556, location_source: configured}
+  - {id: cam-14, name: CCTV 14, place: "한솔동 누리1로·어울로1길 (상가 이면도로)", lat: 36.477567, lon: 127.248979, location_source: configured}
+  - {id: cam-15, name: CCTV 15, place: "집현동 집현서2로·집현서로 (학교 인근)", lat: 36.494571, lon: 127.322605, location_source: configured}
+  - {id: cam-16, name: CCTV 16, place: "고운동 마음로·마음안1로 (상가 이면도로)", lat: 36.518527, lon: 127.234849, location_source: configured}
+  - {id: cam-17, name: CCTV 17, place: "도담동 보듬6로·보람로 (학교 인근)", lat: 36.516061, lon: 127.262555, location_source: configured}
+  - {id: cam-18, name: CCTV 18, place: "종촌동 달빛1로·도움1로 (학교 인근)", lat: 36.501855, lon: 127.245021, location_source: configured}
+  - {id: cam-19, name: CCTV 19, place: "아름동 달빛1로·달빛2로 (학교 인근)", lat: 36.514909, lon: 127.245676, location_source: configured}
+  - {id: cam-20, name: CCTV 20, place: "어진동 양지길·절재로 (학교 인근)", lat: 36.506200, lon: 127.272822, location_source: configured}
+  - {id: cam-21, name: CCTV 21, place: "다정동 다정남1로·다정남로 (학교 인근)", lat: 36.492485, lon: 127.241496, location_source: configured}
+  - {id: cam-22, name: CCTV 22, place: "해밀동 갈매로·해밀5로 (학교 인근)", lat: 36.524737, lon: 127.270280, location_source: configured}
+  - {id: cam-23, name: CCTV 23, place: "대평동 용포1길·용포2길 (공원 입구)", lat: 36.463659, lon: 127.280345, location_source: configured}
+  - {id: cam-24, name: CCTV 24, place: "도담동 도움8로·절재로 (상가 이면도로)", lat: 36.508617, lon: 127.263129, location_source: configured}

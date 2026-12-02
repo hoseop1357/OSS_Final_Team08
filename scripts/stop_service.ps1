@@ -1,4 +1,4 @@
-﻿# 다중탑승검출 프로그램 서비스 중지: 외부 접속 터널과 웹 서버를 끈다.
+﻿# Double Check(킥보드 다중 탑승 관제) 서비스 중지: 외부 접속 터널과 웹 서버를 끈다.
 # 사용: powershell -ExecutionPolicy Bypass -File scripts\stop_service.ps1
 Get-Process cloudflared -ErrorAction SilentlyContinue | Stop-Process -Force -Confirm:$false
 Get-CimInstance Win32_Process -Filter "Name='streamlit.exe' OR Name='python.exe'" |
