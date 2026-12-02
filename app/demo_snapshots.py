@@ -39,12 +39,21 @@ def _scene(event: Event) -> np.ndarray:
     return img
 
 
-def snapshot_path(event: Event, out_dir: Path, cfg: RenderConfig) -> Path:
+def resolve(rel: str | None, base_dir: Path | None) -> Path | None:
+    """이벤트에 적힌 파일 경로를 실제 경로로. 상대 경로는 events.json이 있는 폴더 기준이다(pipeline.py 출력 형식)."""
+    if not rel:
+        return None
+    p = Path(rel)
+    if not p.is_absolute() and base_dir is not None:
+        p = base_dir / p
+    return p if p.is_file() else None
+
+
+def snapshot_path(event: Event, out_dir: Path, cfg: RenderConfig, base_dir: Path | None = None) -> Path:
     """이벤트의 캡처 파일 경로. 이벤트에 실제 캡처가 있으면 그 경로, 없으면 시연용 장면을 만들어 돌려준다."""
-    if event.snapshot:
-        real = Path(event.snapshot)
-        if real.is_file():
-            return real
+    real = resolve(event.snapshot, base_dir) or resolve(event.snapshot, None)
+    if real is not None:
+        return real
     path = out_dir / f"{event.event_id}.png"
     if not path.is_file():
         boxes = [tuple(b) for b in event.raw["snapshot_rider_boxes"]]

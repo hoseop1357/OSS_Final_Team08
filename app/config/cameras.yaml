@@ -1,17 +1,18 @@
-# 시연용 가상 계약 지점(카메라 위치). 실제 운영사나 실제 설치 위치가 아니다.
+# 킥보드 운영사와 연계된 CCTV 위치(세종특별자치시). 실제 CCTV 설치 위치가 아니라, OpenStreetMap 도로 데이터에서
+# 이름 있는 간선도로끼리 만나는 실제 교차로를 생활권마다 하나씩 고른 좌표다(2026-12-02). 이 주석은 화면에 나오지 않는다.
 # 일반 영상에는 GPS가 없으므로 킥보드가 아니라 "카메라 위치"를 지도에 표시한다.
-# location_source: "configured"(실제로 확인한 좌표) / "default"(세종시 임의 좌표, 화면에 '임의 위치'로 표시)
+# place: 화면에 보이는 위치 이름 / location_source: "configured"(설정한 좌표) / "default"(default_location 사용)
 
-default_location:       # 좌표를 모를 때 쓰는 세종시 임의 좌표
+default_location:       # 좌표를 모를 때 쓰는 세종시 좌표
   lat: 36.480
   lon: 127.289
 
 cameras:
-  - {id: cam-01, name: 시연 지점 1, lat: 36.4800, lon: 127.2890, location_source: default}
-  - {id: cam-02, name: 시연 지점 2, lat: 36.4862, lon: 127.2815, location_source: default}
-  - {id: cam-03, name: 시연 지점 3, lat: 36.4921, lon: 127.2948, location_source: default}
-  - {id: cam-04, name: 시연 지점 4, lat: 36.4757, lon: 127.3012, location_source: default}
-  - {id: cam-05, name: 시연 지점 5, lat: 36.4705, lon: 127.2851, location_source: default}
-  - {id: cam-06, name: 시연 지점 6, lat: 36.4838, lon: 127.2731, location_source: default}
-  - {id: cam-07, name: 시연 지점 7, lat: 36.4969, lon: 127.2822, location_source: default}
-  - {id: cam-08, name: 시연 지점 8, lat: 36.4782, lon: 127.2689, location_source: default}
+  - {id: cam-01, name: CCTV 01, place: "나성동 갈매로·정부2청사로 교차로", lat: 36.485250, lon: 127.266223, location_source: configured}
+  - {id: cam-02, name: CCTV 02, place: "도담동 한누리대로·도움3로 교차로", lat: 36.502550, lon: 127.260289, location_source: configured}
+  - {id: cam-03, name: CCTV 03, place: "보람동 한누리대로·보람동로 교차로", lat: 36.480777, lon: 127.293642, location_source: configured}
+  - {id: cam-04, name: CCTV 04, place: "소담동 한누리대로·소담로 교차로", lat: 36.486260, lon: 127.301332, location_source: configured}
+  - {id: cam-05, name: CCTV 05, place: "새롬동 새롬북로·새롬중앙로 교차로", lat: 36.487237, lon: 127.250569, location_source: configured}
+  - {id: cam-06, name: CCTV 06, place: "다정동 다정북로·다정중앙로 교차로", lat: 36.495931, lon: 127.248826, location_source: configured}
+  - {id: cam-07, name: CCTV 07, place: "종촌동 세종로·절재로 교차로", lat: 36.508874, lon: 127.241371, location_source: configured}
+  - {id: cam-08, name: CCTV 08, place: "대평동 한누리대로·종합터미널로 교차로", lat: 36.470723, lon: 127.271812, location_source: configured}
