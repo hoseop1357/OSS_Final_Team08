@@ -1,0 +1,14 @@
+# 대시보드 테마와 서버 설정 (저장소 루트에서 streamlit run 할 때 적용)
+[theme]
+base = "light"
+primaryColor = "#12A150"
+backgroundColor = "#F6FBF8"
+secondaryBackgroundColor = "#E9F7EF"
+textColor = "#1B2A21"
+
+[server]
+headless = true
+port = 8501
+
+[browser]
+gatherUsageStats = false
