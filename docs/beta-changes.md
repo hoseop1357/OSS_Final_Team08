@@ -30,6 +30,7 @@
 | `app/views/camera.py` (2026-12-01) | 하이라이트 아래 안내를 '다중 탑승 의심 N% · 분리된 사람 N명 · 앞사람에 가려진 탑승자는 따로 분리되지 않을 수 있어요'로 바꿈 | segmentation이 가려진 뒷사람을 분리하지 못하는 경우가 많아, 판정 근거(분류 확률)와 분리 결과를 따로 보여 줌 |
 | `app/config/cameras.yaml`, `app/config/app.yaml` (2026-12-02) | 카메라 8곳을 OpenStreetMap 도로 데이터의 실제 교차로(이름 있는 간선도로끼리 만나는 지점, 나성·도담·보람·소담·새롬·다정·종촌·대평동)로 옮기고 `place`(교차로 이름) 추가. 지도 중심을 8곳의 중앙(36.4895, 127.2710)으로 | 기존 가상 좌표가 금강 위에 놓이는 등 비현실적이었음(이유섭 지적). 실제 CCTV 설치 위치는 아님(파일 주석에 명시). 카메라 좌표가 바뀌어 `outputs/rentals.json`을 다시 생성 |
 | `app/events.py`, `app/views/main.py`, `app/views/camera.py` (2026-12-02) | `Camera.place`(선택, 기본 빈 문자열) 추가. 지도 툴팁과 검출 영상 머리말·검출 정보에 교차로 이름 표시. `place`가 없으면 예전처럼 좌표만 보임 | 위치를 좌표 대신 사람이 읽는 이름으로 |
+| `app/views/camera.py`, `app/media.py` (신규), `app/config/app.yaml` (2026-12-02, `feat/camera-highlight-panel`) | 오른쪽 열을 하이라이트 1장 + 검출 정보 카드(검출 시각·카메라·장소·좌표·처리 상태·판정·추적) + 운영자 버튼(위반 확인·오탐·되돌리기)으로 묶고, 왼쪽 영상 열과 위아래 길이를 맞춤(CSS로 열을 행 높이까지 늘리고 하이라이트가 남는 높이를 채움). 하이라이트는 `app/media.encode_image()`로 긴 변 `camera_page.highlight_max_px`(1280) 이하 JPEG data URI로 보냄. 판정 근거 프레임 5장은 아래 접는 영역으로, 대여 조회는 아래 왼쪽으로 옮김. 안내 문구는 하이라이트 이미지 아래쪽에 겹쳐 표시 | 4배 확대 하이라이트가 열 너비만큼 커져 화면 아래로 내려가던 문제(이유섭 지적). Edge에서 1600·1920px 너비는 마지막 버튼 아래 끝과 영상 범례 아래 끝이 같음(834px, 942px). 1280px처럼 좁으면 하이라이트 최소 높이(`highlight_min_px` 180) 때문에 오른쪽이 약간 길다. 테스트 `tests/test_app_media.py` 4개 추가 |
 
 `src/logic/`, `src/utils/`, `configs/logic.yaml`은 import만 하고 고치지 않았다.
 
