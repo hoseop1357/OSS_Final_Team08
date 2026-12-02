@@ -1,0 +1,25 @@
+# 1차 2클래스 학습: AI Hub 자동 라벨 v0 (src/data/aihub_autolabel.py, 사람 검수 없음)
+# RTX 4060 8GB 기준. 평가는 탐지 mAP(자동 라벨이라 참고값)와 영상 이벤트 Recall(src/train/eval_events.py)로 한다.
+
+experiment:
+  name: auto-v0
+  data_version: auto-v0
+  expected_names: [kickboard, person]
+
+model: yolo26n.pt
+data: C:/kickboard_data/auto_v0/data.yaml   # 다른 컴퓨터에서는 --data로 지정
+
+train:
+  epochs: 150
+  imgsz: 960                # 1920x1080 CCTV에서 탑승자 폭이 작아 640보다 키운다 (EXP-002와 같은 값)
+  batch: 12                 # EXP-002에서 960, batch 12가 8GB에 들어갔다
+  workers: 6
+  device: 0
+  amp: true
+  patience: 30
+  seed: 0
+  flipud: 0.0               # 필수: 판정이 박스의 상하 관계에 의존
+  close_mosaic: 15
+
+output:
+  project: runs/train

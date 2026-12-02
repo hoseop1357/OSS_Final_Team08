@@ -44,3 +44,7 @@ __pycache__/
 .idea/
 Thumbs.db
 .DS_Store
+
+# 로컬 베타: 운영자 계정, 실행 로그
+.streamlit/secrets.toml
+/logs/

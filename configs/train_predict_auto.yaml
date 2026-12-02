@@ -1,0 +1,6 @@
+# 영상 추론 설정: 자동 라벨 v0로 학습한 2클래스 모델 (configs/train_auto_v0.yaml, imgsz 960)
+mode: two_class
+conf: 0.1                 # ByteTrack이 낮은 점수 박스도 쓰므로 낮게 둔다. 최종 하한은 logic.yaml의 conf_thres
+imgsz: 960                # 학습 해상도와 맞춘다
+device: 0
+tracker: configs/tracker_kickboard.yaml

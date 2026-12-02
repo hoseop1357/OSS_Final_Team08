@@ -1,0 +1,30 @@
+﻿# 2차 2클래스 학습: 1차(EXP-004, auto-v0) 가중치에서 시작해 AI Hub 자동 라벨 v0 + 다각도 CCTV 자동 라벨 v0를 섞어 미세조정
+# CCTV 자동 라벨은 src/data/mvcctv_autolabel.py (촬영 위치 단위 분할: train P6·P5 / val P2·P3 / test P18·P11·P10)
+# 평가는 test 위치 영상 52개의 이벤트 Recall (src/train/eval_events.py --only C:/kickboard_data/cctv_v0/videos_test.txt)
+
+experiment:
+  name: cctv-v1
+  data_version: mix-v1
+  expected_names: [kickboard, person]
+
+model: runs/train/20261129-0305_auto-v0_dsauto-v0_960/weights/best.pt   # EXP-004 best (Project_Rule.md 7절: 2차는 1차 가중치에서 시작)
+data: C:/kickboard_data/mix_v1/data.yaml   # auto_v0 + cctv_v0 train/val 목록. 다른 컴퓨터에서는 --data로 지정
+
+train:
+  epochs: 80
+  imgsz: 960
+  batch: 12
+  workers: 6
+  device: 0
+  amp: true
+  patience: 20
+  seed: 0
+  flipud: 0.0               # 필수: 판정이 박스의 상하 관계에 의존
+  close_mosaic: 10
+  optimizer: SGD            # 기본 auto는 lr0를 무시하고 스스로 정하므로 명시한다
+  lr0: 0.002                # 미세조정이라 기본(0.01)보다 낮춘다
+  warmup_epochs: 1
+
+output:
+  project: runs/train
+

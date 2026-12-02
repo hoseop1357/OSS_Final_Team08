@@ -123,15 +123,21 @@ def test_nearest_camera_within_and_beyond_limit():
 
 # --- 화면 실행 (Streamlit이 설치된 환경에서만) ---
 
-def test_app_runs_and_shows_detail_for_selected_camera():
+def test_app_main_and_camera_pages_run(monkeypatch):
+    """2026-12-01 화면 개편(관제 지도 + 검출 영상) 후의 실행 테스트. 메인의 '오늘'은 실제 한국 날짜다."""
+    monkeypatch.setenv("KB_EVENTS_FILE", str(SAMPLE_EVENTS))  # outputs/events.json이 있어도 샘플로 시험
     pytest.importorskip("streamlit")
     pytest.importorskip("streamlit_folium")
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=60).run()
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=60)
+    at.session_state["user"] = "test"  # 로그인 통과
+    at.run()
     assert not at.exception
-    assert [m.value for m in at.metric] == ["3건", "5건"]  # 샘플 데이터의 마지막 날(11-25): 오탐 1건 제외
-    at.selectbox[0].select("cam-01").run()
+    assert any("오늘 발생한 중복 감지는" in m.value for m in at.markdown)
+    at.session_state["camera_id"] = "cam-01"
+    at.session_state["event_id"] = "evt-0003"
+    at.switch_page("views/camera.py").run()
     assert not at.exception
     texts = " ".join(m.value for m in at.markdown)
-    assert "DEMO-1042" in texts and "#7" in texts and "09:05:12" in texts
+    assert "CCTV 01" in texts and "#7" in texts and "09:05:12" in texts

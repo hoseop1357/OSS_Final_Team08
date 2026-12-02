@@ -1,0 +1,26 @@
+# 탑승 인원 분류 2차 학습. EXP-007(count-v0)에서 모델이 '얼굴 모자이크 유무'를 지름길로 배운 것을 막기 위해
+# 모든 ROI 위쪽 30%에 같은 모자이크를 적용한 count_v1 데이터로 학습한다(추론 때도 같은 모자이크를 적용해야 한다).
+# 데이터: python -m src.train.rider_count_data --out C:/kickboard_data/count_v1 --mosaic-ratio 0.3
+
+experiment:
+  name: count-v1
+  data_version: count-v1
+
+model: yolo26n-cls.pt
+data: C:/kickboard_data/count_v1
+
+train:
+  epochs: 60
+  imgsz: 224
+  batch: 128
+  workers: 6
+  device: 0
+  patience: 15
+  seed: 0
+  fliplr: 0.5
+  flipud: 0.0
+  scale: 0.2
+  erasing: 0.1
+
+output:
+  project: runs/classify

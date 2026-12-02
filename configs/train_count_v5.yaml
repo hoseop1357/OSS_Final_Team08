@@ -1,0 +1,28 @@
+# 탑승 인원 분류 5차 학습: count-v2(AI Hub만) + 같은 CCTV 장면의 2명 이상 / 1명 crop을 같은 수로 섞는다.
+# CCTV crop은 src/train/track_feats.py --export: 라벨 탑승자 박스와 겹친 정답 추적(정답 구간 안) = multi,
+# 정답과 시간·공간이 떨어진 움직이는 추적 = single. 촬영 위치 단위 분할(train P6·P5 / val P2·P3), test 위치(P18·P11·P10)는 쓰지 않는다.
+# EXP-007의 실패(CCTV에 multi만 있어 장면을 외움)를 피하려고 CCTV 안에서 두 클래스 수를 맞췄다(train 1,322 / 1,322).
+# 사람 검수 없는 자동 라벨이므로 학습에만 쓰고, 평가는 test 위치 영상의 추적 단위 평가(eval_count_tracks.py)로 한다.
+
+experiment:
+  name: count-v5
+  data_version: count-v5
+
+model: yolo26n-cls.pt
+data: C:/kickboard_data/count_v5
+
+train:
+  epochs: 60
+  imgsz: 224
+  batch: 128
+  workers: 6
+  device: 0
+  patience: 15
+  seed: 0
+  fliplr: 0.5
+  flipud: 0.0
+  scale: 0.2
+  erasing: 0.1
+
+output:
+  project: runs/classify

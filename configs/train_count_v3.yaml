@@ -1,0 +1,26 @@
+﻿# 탑승 인원 분류 4차 학습: AI Hub만(CCTV는 평가 전용) + 끌고 감(1명+킥보드)을 single로 + 저화질 증강본(CCTV처럼 작고 흐리게) 1벌.
+# 데이터: python -m src.train.rider_count_data --out C:/kickboard_data/count_v3 --mosaic-ratio 0.3 --no-cctv --pushed-as-single --degrade-copies 1
+# 평가: count_v1의 train·val·test(CCTV 전 위치 + AI Hub)
+
+experiment:
+  name: count-v3
+  data_version: count-v3
+
+model: yolo26n-cls.pt
+data: C:/kickboard_data/count_v3
+
+train:
+  epochs: 60
+  imgsz: 224
+  batch: 128
+  workers: 6
+  device: 0
+  patience: 15
+  seed: 0
+  fliplr: 0.5
+  flipud: 0.0
+  scale: 0.2
+  erasing: 0.1
+
+output:
+  project: runs/classify

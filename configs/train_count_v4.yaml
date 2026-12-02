@@ -1,0 +1,26 @@
+﻿# 탑승 인원 분류 5차 학습: AI Hub만 + 저화질 증강본 1벌(끌고 감은 넣지 않음). EXP-010의 Recall 하락이 끌고 감 때문인지 가른다.
+# 데이터: python -m src.train.rider_count_data --out C:/kickboard_data/count_v4 --mosaic-ratio 0.3 --no-cctv --degrade-copies 1
+# 평가: count_v1의 train·val·test(CCTV 전 위치 + AI Hub)
+
+experiment:
+  name: count-v4
+  data_version: count-v4
+
+model: yolo26n-cls.pt
+data: C:/kickboard_data/count_v4
+
+train:
+  epochs: 60
+  imgsz: 224
+  batch: 128
+  workers: 6
+  device: 0
+  patience: 15
+  seed: 0
+  fliplr: 0.5
+  flipud: 0.0
+  scale: 0.2
+  erasing: 0.1
+
+output:
+  project: runs/classify

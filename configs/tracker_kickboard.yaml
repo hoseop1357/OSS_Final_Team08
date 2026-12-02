@@ -1,0 +1,10 @@
+# 킥보드 영상용 ByteTrack 설정 (Ultralytics 기본값 bytetrack.yaml에서 출발)
+# 탑승자가 서로 가리거나 킥보드가 잠깐 안 잡혀도 같은 추적 ID를 유지해, 판정 시간 창이 끊기지 않게 한다.
+
+tracker_type: bytetrack
+track_high_thresh: 0.25
+track_low_thresh: 0.1
+new_track_thresh: 0.3     # 기본 0.25보다 조금 높여 순간적인 오검출이 새 ID가 되는 것을 줄인다
+track_buffer: 60          # 기본 30. 30fps 영상에서 약 2초 동안 놓친 추적을 살려 둔다
+match_thresh: 0.8
+fuse_score: True

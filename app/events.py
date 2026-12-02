@@ -31,6 +31,7 @@ class Camera:
     lat: float
     lon: float
     location_source: str = "default"
+    place: str = ""  # 화면에 보이는 위치 이름(교차로 등). 없으면 좌표만 보인다
 
     @property
     def is_default_location(self) -> bool:
@@ -61,6 +62,76 @@ class Event:
     def status_label(self) -> str:
         return STATUS_LABELS.get(self.status, self.status)
 
+    # --- 형식 v2(추적 단위 인원 분류 판정)의 선택 항목. 없으면 기존 샘플처럼 비어 있다. ---
+    @property
+    def evidence(self) -> list[dict[str, Any]]:
+        """대표 프레임 목록: [{"image": 경로, "frame_idx": int, "prob": float}, ...]"""
+        return list(self.raw.get("evidence") or [])
+
+    @property
+    def seg_image(self) -> Optional[str]:
+        """사람별로 색을 나눈 segmentation 근거 이미지 경로."""
+        return self.raw.get("seg_image")
+
+    @property
+    def judge(self) -> dict[str, Any]:
+        """판정 정보: {"method", "model", "prob", "threshold"}. 기존 형식이면 빈 dict."""
+        return dict(self.raw.get("judge") or {})
+
+    @property
+    def track_span(self) -> Optional[tuple[float, float]]:
+        """영상 안에서 이 킥보드가 추적된 구간(초). 없으면 None."""
+        t = self.raw.get("track") or {}
+        return (float(t["start_sec"]), float(t["end_sec"])) if {"start_sec", "end_sec"} <= t.keys() else None
+
+    @property
+    def video(self) -> Optional[str]:
+        """이벤트가 나온 원본 영상 이름(추적 영상 탭과 연결)."""
+        return self.raw.get("video")
+
+
+@dataclass(frozen=True)
+class Track:
+    """처리한 영상 하나의 추적 ID 하나. status: candidate(후보, 초록) / suspect(다중 탑승 의심, 빨강)."""
+
+    track_id: int
+    status: str
+    max_prob: float
+    start_sec: float
+    end_sec: float
+    event_id: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class VideoTracks:
+    """tracks.json 하나: 영상 메타와 추적 목록. 경로는 tracks.json 기준 상대 경로."""
+
+    video: str
+    camera_id: str
+    fps: float
+    annotated: Optional[str]
+    tracks: list[Track]
+    base_dir: Path = field(default=Path("."), compare=False)
+
+    @property
+    def n_suspect(self) -> int:
+        return sum(1 for t in self.tracks if t.status == "suspect")
+
+
+def load_tracks(path: Path | str) -> VideoTracks:
+    """outputs/videos/<영상>/tracks.json을 읽는다."""
+    path = Path(path)
+    d = json.loads(path.read_text(encoding="utf-8"))
+    tracks = [Track(int(t["track_id"]), str(t["status"]), float(t.get("max_prob", 0.0)), float(t["start_sec"]),
+                    float(t["end_sec"]), t.get("event_id")) for t in d.get("tracks", [])]
+    return VideoTracks(str(d["video"]), str(d["camera_id"]), float(d.get("fps", 30.0)), d.get("annotated"),
+                       sorted(tracks, key=lambda t: t.start_sec), path.parent)
+
+
+def find_tracks(videos_dir: Path | str) -> list[VideoTracks]:
+    """videos_dir 아래의 모든 tracks.json."""
+    return [load_tracks(p) for p in sorted(Path(videos_dir).glob("*/tracks.json"))]
+
 
 def load_cameras(path: Path | str) -> list[Camera]:
     """cameras.yaml을 읽는다. 좌표가 빠진 카메라는 default_location을 쓰고 location_source를 default로 둔다."""
@@ -77,6 +148,7 @@ def load_cameras(path: Path | str) -> list[Camera]:
             lat=float(c["lat"] if has_coord else default["lat"]),
             lon=float(c["lon"] if has_coord else default["lon"]),
             location_source=str(c.get("location_source", "configured")) if has_coord else "default",
+            place=str(c.get("place", "")),
         ))
     return cameras
 
