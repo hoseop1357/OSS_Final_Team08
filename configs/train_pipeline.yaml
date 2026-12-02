@@ -1,0 +1,12 @@
+# 영상 → 판정 → 대시보드 결과 묶음 설정 (src/train/pipeline.py)
+# 탐지·추적 설정은 configs/train_predict*.yaml, 판정 임계값은 configs/logic.yaml을 그대로 쓴다.
+
+output_dir: outputs                # 대시보드(app/config/app.yaml)가 outputs/events.json을 읽는다. .gitignore 대상
+camera_id: cam-01                  # 영상에 지정하지 않으면 붙일 카메라 (app/config/cameras.yaml의 id)
+
+clip:
+  pre_sec: 2.0                     # 위반 구간 시작 전에 이 시간만큼 앞에서부터 자른다
+  post_sec: 2.0                    # 위반 구간 끝난 뒤 이 시간만큼 더 담는다
+  fourcc: VP80                     # 브라우저에서 재생되는 WebM(VP8). OpenCV pip 빌드는 H.264 인코더가 없다
+  ext: .webm
+  max_width: 1280                  # 클립 가로 최대 크기(px). 원본이 더 크면 비율을 유지해 줄인다
