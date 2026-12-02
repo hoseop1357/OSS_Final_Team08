@@ -1,6 +1,6 @@
 # 로컬 베타 변경 노트 (이유섭)
 
-팀 공유 전에 이유섭 PC에서 혼자 진행한 변경을 기록한다. 2026-12-02에 `feat/beta-v2-integration` 브랜치로 push해 PR로 올렸고, 병합 전에 담당자(이시준: app/, 최민규: src/data/)가 이 노트를 보고 검토한다. 전체 진행 요약은 `docs/progress/beta-status-2026-12-02.md`(PDF 동봉)에 있다.
+팀 공유 전에 이유섭 PC에서 혼자 진행한 변경을 기록한다. 2026-12-02에 `feat/beta-v2-integration` 브랜치로 push해 PR로 올렸고, 병합 전에 담당자(이시준: app/, 최민규: src/data/)가 이 노트를 보고 검토한다. 전체 진행 요약은 `docs/progress/beta-status-2026-12-02.md`와 그 PDF(`docs/beta-status-2026-12-02.pdf`)에 있다.
 
 - 작업 브랜치: `beta/local` (기준: main `de5bccb`, 2026-11-29) → `feat/beta-v2-integration`
 - 실행 환경: RTX 4060 8GB, Python 3.11 `.venv`, torch 2.14.1+cu126, Ultralytics 8.4.210
