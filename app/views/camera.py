@@ -125,13 +125,16 @@ with info_col:
 
     st.markdown("##### 운영자 확인")
     st.markdown(f"현재 상태: **{ev.status_label}**")
+    note = st.text_area("판정 사유", value=ev.review_note, key=f"note-{ev.event_id}", height=90,
+                        placeholder="예: 발판 뒤쪽에 한 명이 더 서 있음",
+                        help="위반 확인·오탐을 누를 때 함께 저장되며, 기록·통계의 '위반 사유'에서 볼 수 있어요.")
     b1, b2 = st.columns(2)
-    if b1.button("위반 확인", type="primary", width="stretch", disabled=ev.status == "confirmed"):
-        save_review(path_of("reviews"), ev.event_id, "confirmed")
+    if b1.button("위반 확인", type="primary", width="stretch"):
+        save_review(path_of("reviews"), ev.event_id, "confirmed", note)
         st.rerun()
-    if b2.button("오탐", width="stretch", disabled=ev.status == "false_positive"):
-        save_review(path_of("reviews"), ev.event_id, "false_positive")
+    if b2.button("오탐", width="stretch"):
+        save_review(path_of("reviews"), ev.event_id, "false_positive", note)
         st.rerun()
     if ev.status != "unreviewed" and st.button("되돌리기", width="stretch"):
-        save_review(path_of("reviews"), ev.event_id, "unreviewed")
+        save_review(path_of("reviews"), ev.event_id, "unreviewed", "")
         st.rerun()

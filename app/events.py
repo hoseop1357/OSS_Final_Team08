@@ -52,6 +52,7 @@ class Event:
     status: str
     snapshot: Optional[str]
     raw: dict[str, Any] = field(default_factory=dict, compare=False, repr=False)
+    review_note: str = ""  # 운영자가 위반 확인·오탐을 누를 때 적은 사유(outputs/reviews.json)
 
     @property
     def counted(self) -> bool:
