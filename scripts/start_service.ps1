@@ -41,7 +41,7 @@ if (-not $cf) {
 if (-not $cf) { throw "cloudflared가 없습니다: winget install --id Cloudflare.cloudflared" }
 
 if (Get-Process cloudflared -ErrorAction SilentlyContinue) {
-    $base = (Get-Content outputs\public_url.txt -ErrorAction SilentlyContinue | Select-Object -First 1) -replace '\?key=.*$', ''
+    $base = (Get-Content outputs\public_url.txt -ErrorAction SilentlyContinue | Select-Object -First 1) -replace '/?\?key=.*$', ''
     if ($base) { Set-Content outputs\public_url.txt "$base/?key=$Key" -Encoding utf8 }
     Write-Host "터널이 이미 실행 중입니다. 외부 접속 링크: $base/?key=$Key"
     return
