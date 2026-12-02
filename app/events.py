@@ -11,7 +11,7 @@ import json
 import math
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, tzinfo
 from pathlib import Path
 from typing import Any, Optional
 
@@ -198,6 +198,59 @@ def active_camera_ids(events: list[Event], day: date) -> set[str]:
 def events_for_camera(events: list[Event], camera_id: str, day: date) -> list[Event]:
     """그날 해당 카메라의 집계 대상 이벤트를 시각 순으로."""
     return [e for e in events_on(events, day) if e.camera_id == camera_id]
+
+
+def _local(dt: datetime, tz: Optional[tzinfo]) -> datetime:
+    """tz가 주어지면 그 시간대 시각으로(시간대 없는 시각은 tz 시각으로 본다). 없으면 그대로."""
+    if tz is None:
+        return dt
+    return dt.astimezone(tz) if dt.tzinfo else dt.replace(tzinfo=tz)
+
+
+def filter_events(
+    events: list[Event], start: date, end: date,
+    camera_ids: Optional[set[str]] = None, statuses: Optional[set[str]] = None, tz: Optional[tzinfo] = None,
+) -> list[Event]:
+    """기간(양 끝 포함)·카메라·상태로 거른 이벤트를 최신 순으로. camera_ids·statuses가 None이면 그 조건은 거르지 않는다."""
+    return sorted(
+        (e for e in events
+         if start <= _local(e.occurred_at, tz).date() <= end
+         and (camera_ids is None or e.camera_id in camera_ids)
+         and (statuses is None or e.status in statuses)),
+        key=lambda e: e.occurred_at, reverse=True,
+    )
+
+
+def hourly_counts(events: list[Event], day: date, tz: Optional[tzinfo] = None) -> list[int]:
+    """그날 시간대(0~23시)별 집계 대상 건수(오탐 제외)."""
+    counts = [0] * 24
+    for e in events:
+        t = _local(e.occurred_at, tz)
+        if e.counted and t.date() == day:
+            counts[t.hour] += 1
+    return counts
+
+
+def daily_counts(events: list[Event], start: date, end: date, tz: Optional[tzinfo] = None) -> dict[date, int]:
+    """기간 안 날짜별 집계 대상 건수(오탐 제외). 이벤트가 없는 날도 0으로 넣는다."""
+    days = {date.fromordinal(o): 0 for o in range(start.toordinal(), end.toordinal() + 1)}
+    for e in events:
+        d = _local(e.occurred_at, tz).date()
+        if e.counted and d in days:
+            days[d] += 1
+    return days
+
+
+def camera_ranking(events: list[Event], start: date, end: date, tz: Optional[tzinfo] = None) -> list[tuple[str, int]]:
+    """기간 안 카메라별 집계 대상 건수(오탐 제외)를 많은 순으로. 건수가 같으면 카메라 id 순."""
+    c = Counter(e.camera_id for e in events if e.counted and start <= _local(e.occurred_at, tz).date() <= end)
+    return sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))
+
+
+def status_counts(events: list[Event]) -> dict[str, int]:
+    """상태별 건수(미확인·위반 확인·오탐 순서, 없는 상태도 0)."""
+    c = Counter(e.status for e in events)
+    return {s: c.get(s, 0) for s in STATUS_LABELS}
 
 
 def latest_event_day(events: list[Event]) -> Optional[date]:
