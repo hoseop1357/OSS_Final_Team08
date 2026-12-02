@@ -2,6 +2,9 @@
 위치·검출 시각, 그 시각 근처를 지난 킥보드 일련번호와 대여 이용자(검토용) 조회, 운영자 확인."""
 from __future__ import annotations
 
+from pathlib import Path
+
+import cv2
 import streamlit as st
 
 from app.common import APP_CFG, korean_date, load_all, path_of, to_kst
@@ -9,6 +12,24 @@ from app.demo_snapshots import resolve, snapshot_path
 from app.rentals import find_rentals, load_rentals
 from app.reviews import save_review
 from src.utils.render import load_render_config
+
+@st.cache_data(show_spinner=False)
+def _aspect_hw(path: str, is_video: bool, mtime: float) -> float:
+    if is_video:
+        cap = cv2.VideoCapture(path)
+        w, h = cap.get(cv2.CAP_PROP_FRAME_WIDTH), cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+        cap.release()
+    else:
+        img = cv2.imread(path)
+        h, w = (img.shape[:2] if img is not None else (0, 0))
+    return h / w if w and h else 9 / 16
+
+
+def aspect_hw(path: str, is_video: bool) -> float:
+    """영상·이미지의 세로/가로 비. 읽지 못하면 16:9로 본다."""
+    p = Path(path)
+    return _aspect_hw(path, is_video, p.stat().st_mtime if p.is_file() else 0.0)
+
 
 cameras, events, base_dir = load_all()
 cam_by_id = {c.id: c for c in cameras}
@@ -44,42 +65,35 @@ with top_l:
     st.markdown(f"<span class='kb-muted'>세종특별자치시 {cam.place or f'{cam.lat:.5f}, {cam.lon:.5f}'} · 검출 {korean_date(at)} "
                 f"{at:%H:%M:%S}</span>", unsafe_allow_html=True)
 
-video_col, side_col = st.columns([3, 2], gap="large")
+clip = resolve(ev.raw.get("clip"), base_dir)
+still = None if clip is not None else snapshot_path(ev, path_of("demo_snapshot_dir"), load_render_config(), base_dir)
+seg = resolve(ev.seg_image, base_dir)
+hl = seg or resolve((ev.evidence[0] if ev.evidence else {}).get("image"), base_dir)
+if hl is None:
+    hl = snapshot_path(ev, path_of("demo_snapshot_dir"), load_render_config(), base_dir)
+
+# 영상과 하이라이트 이미지의 세로 길이를 맞춘다: 둘 다 열 너비에 꽉 차므로, 열 너비 비를 (세로/가로) 비의 역수로 정한다.
+main_share, info_share = 7.4, 2.6
+k = aspect_hw(str(clip) if clip is not None else str(still), clip is not None) / aspect_hw(str(hl), False)
+video_col, hl_col, info_col = st.columns([main_share / (1 + k), main_share * k / (1 + k), info_share], gap="small")
 with video_col:
-    clip = resolve(ev.raw.get("clip"), base_dir)
     if clip is not None:
         st.video(str(clip), autoplay=True, muted=True, loop=True)
     else:
-        st.image(str(snapshot_path(ev, path_of("demo_snapshot_dir"), load_render_config(), base_dir)), width="stretch")
+        st.image(str(still), width="stretch")
     st.markdown("<span class='kb-pill red'>■ 다중 탑승 킥보드</span>&nbsp;<span class='kb-pill green'>■ 정상 킥보드</span>"
                 "&nbsp;<span class='kb-muted'>얼굴 영역은 자동으로 가려집니다</span>", unsafe_allow_html=True)
 
-with side_col:
-    st.markdown("##### 하이라이트 · 탑승 인원 분리")
-    seg = resolve(ev.seg_image, base_dir)
-    hl = seg or resolve((ev.evidence[0] if ev.evidence else {}).get("image"), base_dir)
-    if hl is None:
-        hl = snapshot_path(ev, path_of("demo_snapshot_dir"), load_render_config(), base_dir)
+with hl_col:
     st.image(str(hl), width="stretch")
+    st.markdown("<span class='kb-muted'>하이라이트</span>", unsafe_allow_html=True)
+
+with info_col:
     prob = ev.judge.get("prob", ev.confidence)
     n_seg = ev.raw.get("n_seg")
-    if seg is not None and (ev.raw.get("highlight") or {}).get("enhanced"):
-        st.caption("추적 구간에서 가장 선명한 장면을 AI로 4배 확대한 보정 이미지예요. 판정은 원본 영상으로 했어요.")
-    st.markdown(f"<span class='kb-pill red'>다중 탑승 의심 {prob:.0%}</span>&nbsp;"
-                + (f"<span class='kb-muted'>분리된 사람 {n_seg}명 · 앞사람에 가려진 탑승자는 따로 분리되지 않을 수 있어요</span>"
-                   if n_seg is not None else ""), unsafe_allow_html=True)
-    if ev.evidence:
-        cols = st.columns(min(5, len(ev.evidence)))
-        for c, item in zip(cols, ev.evidence[:5]):
-            p = resolve(item.get("image"), base_dir)
-            if p is not None:
-                c.image(str(p), caption=f"{item.get('prob', 0):.0%}", width="stretch")
-
-st.write("")
-info_col, rent_col, act_col = st.columns([4, 5, 3], gap="large")
-with info_col:
-    st.markdown("##### 검출 정보")
     span = ev.track_span
+    enhanced = seg is not None and (ev.raw.get("highlight") or {}).get("enhanced")
+    st.markdown(f"<span class='kb-pill red'>다중 탑승 의심 {prob:.0%}</span>", unsafe_allow_html=True)
     st.markdown(
         "<div class='kb-card kb-kv'>"
         f"<div>검출 시각</div><div>{at:%Y-%m-%d %H:%M:%S}</div>"
@@ -88,9 +102,13 @@ with info_col:
         + f"<div>좌표</div><div>{cam.lat:.5f}, {cam.lon:.5f}</div>"
         f"<div>추적 번호</div><div>#{ev.kickboard_track_id}</div>"
         + (f"<div>추적 구간</div><div>{span[0]:.1f}초 ~ {span[1]:.1f}초</div>" if span else "")
+        + (f"<div>분리된 사람</div><div>{n_seg}명</div>" if n_seg is not None else "")
         + "</div>", unsafe_allow_html=True)
+    notes = (["하이라이트는 가장 선명한 장면을 AI로 4배 확대한 보정 이미지이며, 판정은 원본 영상으로 했어요."] if enhanced else []) \
+        + (["앞사람에 가려진 탑승자는 따로 분리되지 않을 수 있어요."] if n_seg is not None else [])
+    if notes:
+        st.caption(" ".join(notes))
 
-with rent_col:
     st.markdown("##### 킥보드 · 대여 이용자 조회")
     status, hits = find_rentals(load_rentals(path_of("rentals")), at, cam.lat, cam.lon,
                                 APP_CFG["rental"]["max_distance_m"], APP_CFG["rental"]["max_time_sec"])
@@ -105,7 +123,6 @@ with rent_col:
                        "시각 차": f"{h.time_diff_sec:.0f}초"} for h in hits], hide_index=True, width="stretch")
         st.caption("같은 킥보드의 대여자라도 실제 탑승자인지는 영상과 함께 검토해야 합니다.")
 
-with act_col:
     st.markdown("##### 운영자 확인")
     st.markdown(f"현재 상태: **{ev.status_label}**")
     b1, b2 = st.columns(2)
