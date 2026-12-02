@@ -5,6 +5,7 @@
 
 - 관제 지도(app/views/main.py): 세종시 지도 위 CCTV, 오늘(한국 시각) 리포트. 다중 탑승이 검출된 CCTV만 활성화된다.
 - 검출 영상(app/views/camera.py): 활성 CCTV를 누르면 이동. 검출 영상, 하이라이트·인원 분리 이미지, 위치·시각, 킥보드·대여 이용자 조회.
+- 기록·통계(app/views/stats.py): 기간·CCTV·상태로 거른 검출 목록(CSV), 시간대별·날짜별·지점별·처리 현황.
 - 데이터: outputs/events.json(판정 결과)이 있으면 그것을, 없으면 app/sample_data/events.json을 쓴다.
 - 지도 바탕은 OpenStreetMap에서 받아오며(초록 톤은 CSS 필터), 지도 서비스에는 화면 좌표만 넘긴다(캡처·번호·ID는 넘기지 않는다).
 """
@@ -30,5 +31,6 @@ require_access()  # 비밀 링크(?key=...)로 들어온 사람만
 pages = [
     st.Page("views/main.py", title="관제 지도", icon=":material/map:", default=True),
     st.Page("views/camera.py", title="검출 영상", icon=":material/videocam:", url_path="camera"),
+    st.Page("views/stats.py", title="기록·통계", icon=":material/bar_chart:", url_path="stats"),
 ]
 st.navigation(pages, position="top").run()
