@@ -9,7 +9,7 @@ import pandas as pd
 import streamlit as st
 from streamlit_folium import st_folium
 
-from app.common import APP_CFG, GREEN, RED, data_signature, korean_date, load_all, now_kst, to_kst
+from app.common import APP_CFG, GREEN, RED, korean_date, live_signature, load_all, now_kst, to_kst
 from app.events import nearest_camera
 
 CAM_SVG = ('<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.2" '
@@ -45,6 +45,10 @@ today_events = sorted((e for e in events if e.counted and to_kst(e.occurred_at).
                       key=lambda e: e.occurred_at, reverse=True)
 by_cam = Counter(e.camera_id for e in today_events)
 active = set(by_cam)
+if st.session_state.pop("new_alert", 0) and today_events:
+    e0 = today_events[0]
+    c0 = cam_by_id.get(e0.camera_id)
+    st.toast(f"새 다중 탑승 검출 · {c0.name if c0 else e0.camera_id} {to_kst(e0.occurred_at):%H:%M:%S}", icon="🚨")
 
 map_col, report_col = st.columns([3, 2], gap="large")
 
@@ -77,9 +81,12 @@ with report_col:
     @st.fragment(run_every=APP_CFG.get("refresh_sec", 10))
     def live_status() -> None:
         """주기적으로 새 검출을 확인한다. 파일이 바뀌면(새 검출, 운영자 확인) 화면 전체를 새로 그린다."""
-        sig = data_signature()
-        if st.session_state.setdefault("data_sig", sig) != sig:
+        sig = live_signature()
+        old = st.session_state.setdefault("data_sig", sig)
+        if old != sig:
             st.session_state["data_sig"] = sig
+            if sig[-1] > old[-1]:
+                st.session_state["new_alert"] = sig[-1] - old[-1]
             st.rerun(scope="app")
         st.caption(f"실시간 감시 중 · 마지막 확인 {now_kst():%H:%M:%S}")
 
